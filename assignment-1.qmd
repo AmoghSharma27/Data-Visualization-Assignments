@@ -1,0 +1,78 @@
+---
+title: "Assignment 1"
+author: "Amogh Sharma"
+date: "2026-01-22"
+format:
+  html:
+    toc: true
+    toc-location: right
+    embed-resources: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(palmerpenguins)
+```
+
+## Look at the data
+
+Here is a condensed overview of the `penguins` data
+
+```{r}
+str(penguins)
+```
+
+and an overview of the `penguins_raw` supplementary data.
+
+```{r}
+str(penguins_raw)
+```
+
+Read the documentation by searching for palmerpenguins in the "Help" tab.
+
+## New visualization
+
+### Step 1
+
+Plot any two quantitative variables from the palmerpenguins package on a scatter plot using `geom_plot` in the following code block. Make the simplest plot you can, using just `ggplot`, `aes` and `geom_point`.
+
+```{r}
+penguins |> ggplot(aes(x = body_mass_g, y = flipper_length_mm)) + geom_point()
+```
+
+We can see that as the body mass of the penguins increases, their flipper length also increases, almost linearly.
+
+(3 marks)
+
+### Step 2
+
+Refine your previous plot, adding colour or shape to indicate one of the categorical variables (e.g., species, island, or sex.)
+
+```{r}
+penguins |> ggplot(aes(x = body_mass_g, y = flipper_length_mm, colour = island)) + geom_point()
+```
+
+After adding the island-based coloring, we see that the larger penguins are present on the island of Biscoe, whereas the smaller ones are on the islands of Dream and Torgersen.
+
+(3 marks)
+
+### Step 3
+
+Refine your plot by adding informative and readable axis labels and a brief title for the plot.
+
+```{r}
+penguins |> ggplot(aes(x = body_mass_g, y = flipper_length_mm, colour = island)) + geom_point() + labs(title = "Penguin Body Mass (g) by Flipper Length (mm)",
+       x = "Body Mass (in grams)",
+       y = "Flipper Length (in millimeters)")
+```
+
+(2 marks)
+
+### Render and submit
+
+Render your work (click "render" in the menu just at the top of the editing window).
+Edit your file until there are no errors.
+Stage, commit and push your revised .qmd and your .html file to GitHub.
+
+(1 mark for renderig without errors, 1 mark for the overall quality of your work.)

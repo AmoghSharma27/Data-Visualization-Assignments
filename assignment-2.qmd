@@ -1,0 +1,96 @@
+---
+title: "Assignment 2"
+author: "Amogh Sharma"
+date: "2026-01-01"
+format:
+  html:
+    toc: true
+    toc-location: right
+    embed-resources: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+There are so many packages and functions to make visualizations, that its really important to be able to read documentation and learn new functions. Fortunately, the design of ggplot means that many functions work very similarly and so once you have learned the basics, it’s quite easy to learn more on your own.
+
+The purpose of this assignment is for you to practice this sort of learning. I’ve picked out a few functions that work much like the examples we’ve looked at already. Your assignment is to pick out one from each question below and show how it works in this R markdown document. This is the sort of practice I do all the time when I learn a new R skill.
+
+For each question below, pick **one** of the functions and demonstrate how the function works by creating an example. I describe briefly what the function or package does and provide a link to documentation or a tutorial which I think will help you learn to use the functions.  Do not simply copy examples from these (or any other) web pages or documentation. Instead, adapt the examples to create your own example. 
+
+You will need to install packages to access some of these files. Include the appropriate `library` function in this .Rmd document. Do **not** include the code to install the package. (I sometimes write the code to install the package, but put a `#` mark at the start of the line of code to mark it as a comment so it is not executed when I knit the document.) This is because you need to use the `library` function each time you use a package, but you only need to install it once.
+
+```{r}
+library(tidyverse)
+library(palmerpenguins)
+library(ggrepel)
+library(ggtext)
+library(ggdist)
+library(gganimate)
+library(plotly)
+library(ggiraph)
+```
+
+## Question 1
+
+Create a visualization that uses **one** of the three following functions:
+
+* The `ggrepel` package provides the geoms `geom_text_repel` and `geom_label_repel` which add labels that do not overlap and are placed near data points or are connected to points with lines. See the [vignette](https://cran.r-project.org/web/packages/ggrepel/vignettes/ggrepel.html).
+* The `ggtext` package allows you to add colour, italics, bold, and other formatting using markdown and other formatting markup. [Documentation](https://github.com/wilkelab/ggtext).
+* The function `expression` makes it possible to add mathematical expressions to text elements in a plot. This function is in the package `base` which is always installed and always loaded, so you don't need a `library` function call. You can find examples  in [this tutorial](https://www.benjaminackerman.com/post/2019-03-08-equation_labels/) and the help page for [plotmath](https://www.rdocumentation.org/packages/grDevices/versions/3.6.2/topics/plotmath).
+
+```{r}
+penguins |> ggplot(aes(x = bill_length_mm, y = body_mass_g, label = species)) + geom_point() + geom_label_repel() + labs(title = "Bill length (mm) by body mass (g) by species - Palmerpenguins", x = "Bill Length (mm)", y = "Body Mass (g)")
+```
+
+**This example shows a scatter plot using the data from the Palmerpenguins dataset of the Bill length in mm for each penguin by their body mass in grams, with their species labeled. Here, we use the geom_label_repel() function from the ggrepel library, which allows labels to not clash with each other and also not clash with data points, making them clearer than the example that does not use the geom_label_repel() function.**
+
+(3 marks)
+
+## Question 2
+
+Create a visualization that uses **one** of the three following functions. These are alternatives to boxplots, histograms, or points and error bars (from `stat_summary`)
+
+* Use `geom_violin` to show the distribution of data. (This is part of the tidyverse; there is nothing to install.) [Documentation](https://ggplot2.tidyverse.org/reference/geom_violin.html)
+* Show uncertainty in a set of data using `stat_eye`, `stat_histinterval`, `stat_gradientinterval` or similar functions from package `ggdist`. [Documentation](https://cran.r-project.org/web/packages/ggdist/vignettes/slabinterval.html)
+* Show the distribution of data using either `geom_density` or `stat_ecdf` as an alternative to `geom_histogram`. (These are both part of the tidyverse and documented [here](https://ggplot2.tidyverse.org/reference/stat_ecdf.html) and [here](https://ggplot2.tidyverse.org/reference/geom_density.html))
+
+```{r}
+mtcars |> ggplot(aes(x = cyl, y = hp)) + stat_eye(fill = "lightblue") + labs(title = "Car Horsepower (hp) by Number of Cylinders", x = "Number of Cylinders", y = "Horsepower")
+```
+
+
+**This visualization, using data from the mtcars dataset, is of the Number of cylinders for the cars, by their horsepower. Using stat_eye, we also show the variablity of the horsepower for each cylinder group. We can see that the horsepower varies the most for cars with 6 cylinders and least for cars with 8 cylinder engines. Higher cylinder engines also seem to have the most horsepower.**
+
+(3 marks)
+
+## Question 3
+
+These are more complex functions, so your goal should be simply to replicate an example from the documentation. Pick **one** of the three functions below, find an example, write code to repeat the example below and describe what visualization your code creates. 
+
+* Make an animated plot using package `gganimate` and its [documentation](https://gganimate.com/articles/gganimate.html). This builds directly on ggplot, creating new asthestics to describe animated changes over time.
+* Make a 3d scatterplot using package `plotly` ([Documentation](https://plotly.com/r/3d-scatter-plots/)). This is a very different plotting package and style compared to `ggplot`.
+* Make an interactive plot using the package `ggiraph`. Find some examples in the [documentation](https://davidgohel.github.io/ggiraph/). Create your visualization in two steps: first create a ggplot then make it interactive using `girafe`.
+
+```{r}
+mtcars |> plot_ly(x = ~cyl, y = ~hp, z = ~mpg, colors = c('red', 'orange', 'blue', 'lightgreen')) %>% add_markers() %>% layout(scene = list(xaxis = list(title = 'Number of Cylinders'),
+                     yaxis = list(title = 'Horsepower'),
+                     zaxis = list(title = 'Mileage (Miles per Gallon)')))
+```
+
+**This graph is a 3D Scatterplot created using plotly. It shows each car in the mtcars dataset by their total cylinders, horsepower and their mileage in miles per gallon. These variables are added to the graph in the plot_ly function call by specifying their axes.**
+
+If you use gganimate, note that for some systems the plot may not work in your rendered document, but it should work in the Rstudio environment. That is OK.
+
+(3 marks)
+
+
+## Render and submit
+
+When you are done render your document to HTML to be sure that all the code works without errors.
+Then stage, commit, and push your work (.qmd and .html) to GitHub.
+
+(1 mark)
+
+

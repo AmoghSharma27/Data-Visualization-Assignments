@@ -1,0 +1,149 @@
+---
+title: "Assignment 3"
+author: "Amogh Sharma"
+date: "2026-01-01"
+format:
+  html:
+    toc: true
+    toc-location: right
+    embed-resources: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse, quietly = TRUE)
+library(broom)
+library(kableExtra)
+# library(lubridate) # now part of tidyverse package
+```
+
+In this assignment you will use a combination of 
+
+* data manipulation (using dplyr),
+* visualizations (with ggplot),
+* linear regression (using lm), and
+* smooths (GAM or LOESS),
+
+to explore data and answer a question about the data provided. This marks a shift in emphasis in the course. So far most of our work has been on methods, vocabulary, and computer code to perform short exercises. Here we will start trying to use the tools we've learned in a synthetic and creative way to create new knowledge using data.
+ 
+In this assignment I'll select data and questions for you and guide you through some tasks to get answers to our questions. In assignments 4 and 5, I will again select data for you and ask you to use particular methods, but I'll ask you to make connections between questions, data, and analysis. For the term project you will be responsible for all aspects of this sort of analysis: selecting data, formulating questions, selecting analyses and visualizations, and presenting the results.
+
+## Question 1a
+
+Phytoplankton are microscopic organisms that photosynthesize, providing food for the aquatic food web. [Liefer et al.](https://dx.doi.org/10.3389/fmicb.2019.00763) starved each species for nitrogen and collected data on the growth rate and composition of four species of phytoplankton. The data read below contain many data on four species. We will focus on three variables: `species`, growth rate (`growth_rate`), and the ratio of the number of carbon and nitrogen atoms in a cell (`C_N`). The growth rate is the parameter $k$ from the exponential growth equation for the number of cells in the population: $p(t) = p(0)e^{kt}$ and is measured in units of 1/days. The elemental ratio C:N is quantitative, but dimensionless.
+
+```{r}
+phytoplankton <- read_csv("data/phytoplankton.csv") |>
+  mutate(C_N = (C/12)/(N/14))
+phytoplankton
+```
+
+Make a faceted plot (4 panels arranged in a 2x2 grid) of `growth_rate` as a function of `C_N` with data from each species on its own facet. This relationship is approximately linear until growth rate reaches zero. Add a straight line regression to each panel using `geom_smooth`.
+
+```{r}
+phytoplankton |> ggplot(aes(x = C_N, y = growth_rate)) + geom_point() + facet_wrap(~species) + geom_smooth(method = "lm", se = FALSE, formula = y ~ x, color = "blue") + labs(title = "Growth Rate vs C:N Ratio by Phytoplankton Species", x = "C:N Ratio", y = "Growth Rate")
+```
+
+## Question 1b
+
+Use `lm` to fit a linear model for a single species, _Ostreococcus tauri_. Display a table with the intercept and slope for this line. Include confidence intervals for these parameters.
+
+```{r}
+tauri = phytoplankton |> filter(species == "Ostreococcus tauri")
+model = lm(growth_rate ~ C_N, data = tauri)
+
+as_tibble(confint(model), rownames = "Value") |>
+  mutate(Estimate = coef(model)[Value]) |>
+  select(Value, Estimate, `Lower 95%` = `2.5 %`, `Upper 95%` = `97.5 %`) |>
+  kable()
+```
+
+## Question 1c
+
+Healy shows you how to fit a regression line to subsets of the data using `group_by` and `nest` in section 6.6. I have updated and adapted his example below to create four models, one for each species, using `lm` and the display the model coefficients using `tidy` and model parameters using `glance`. Copy your formula for the linear model from the previous question in to the `lm` function below to see how this works. (The code I've written below works, but does not fit the correct model.)
+
+```{r}
+table1 <- phytoplankton %>% 
+  nest_by(species) %>% 
+  mutate(
+    model   = list(lm(growth_rate ~ C_N, data = data)),
+    tidied  = list(tidy(model, conf.int = TRUE)),
+    glanced = list(glance(model) |> dplyr::rename_with(~ paste0("model_", .)))
+  ) %>% 
+  unnest(tidied) %>% 
+  unnest_wider(glanced) %>% 
+  select(-data, -model) 
+table1
+table1 |> filter(term == "(Intercept)") |>
+  select(species, term, estimate, p.value) |>  kable(digits = 3)
+```
+
+You may find it helpful to ask an LLM to explain this code line by line.
+
+The intercept is the maximum possible growth rate which would occur at a hypothetical C:N ratio of 0.
+
+**Which species has the largest maximum growth rate? What is the value?**
+
+The phytoplankton species Ostreococcus tauri has the highest maximum growth rate, with a value of 1.084.
+
+(5 marks)
+
+## Question 2a
+
+Environment Canada provides extensive meteorological data at stations across Canada. Here I have gathered the observations of minimum and maximum temperature for six major airports in Canada. To make the dataset smaller I computed the mean of these temperatures for each month in the record.
+
+```{r}
+temperature <- read_csv("data/temperature.csv")
+```
+
+Filter this plot to include only data from one month of the year (variable `month`, values from 1 to 12). Make a faceted plot of either the mean maximum or mean minimum temperature as a function of year. Each station should appear on its own facet. Add a smooth using any of the methods we've explored to show the pattern of this temperature over time for each station.
+
+```{r}
+jan <- temperature |> filter(month == 1)
+jan |> ggplot(aes(x = year, y = mean_max)) + geom_point() + facet_wrap(~station_name) + geom_smooth(method = "lm", formula = y ~ x) + labs(title = "Maximum Mean Temperatures for 6 Major Canadian Airports by Year for the Month of January", x = "Year", y = "Max Mean Temperature")
+```
+
+## Question 2b
+
+Compute the slope and intercept of a regression line (`y ~ x`) for Calgary temperature (mean max or mean min, your choice) in any month of your choosing. Below I create the new variable `year_1900` for the number of years after 1900 for each observation. Use this variable in the regression line so that your slope has the interpretation of a temperature in 1900 (instead of year 0). Display the model coefficients in a table.
+
+```{r}
+m2b <- temperature |> 
+  mutate(year_1900 = year - 1900) |> filter(station_name == "CALGARY INT'L A", month == 1)
+
+model <- lm(mean_max ~ year_1900, data = m2b)
+
+tidy(model, conf.int = TRUE) |> 
+  select(term, estimate, conf.low, conf.high, p.value) |> 
+  kable(digits = 3)
+```
+
+**Is this temperature increasing or decreasing with time? Or perhaps there is no significant trend.**
+
+Looking at the graph and the table above, it seems that the max mean temperature for Calgary Intl Airport is increasing year by year.
+
+## Question 2c
+
+Draw a histogram of the residuals for your model.
+
+```{r}
+tibble(residuals = residuals(model)) |> ggplot(aes(x = residuals)) + geom_histogram(bins = 20, fill = "steelblue", color = "black") + labs(title = "Histogram of Residuals", x = "Residual", y = "Count")
+```
+
+Make a second plot of this data using `stat_ecdf`, which shows the proportion of data (on the y-axis) which is equal to or less than the corresponding value on the x-axis.
+
+```{r}
+tibble(residuals = residuals(model)) |> ggplot(aes(x = residuals)) + stat_ecdf(color = "black") + labs(title = "ECDF plot of Residuals", x = "Residual", y = "Proportion less than or equal to Residual value")
+```
+
+**Compare the projected change in temperature between 1900 and 2000 (after 100 years) to the distribution of residuals from your model.**
+
+By comparing the residuals graph to the table showing the slope and intercept for Calgary's max mean temperature in January, we see that the estimated change in temperature between 1900 and 2000 is 3 degree Celsius (Slope = 0.030 x 100 years). However, from the histogram and ECDF plot of residuals, we can see that the year-by-year change in temperature is much higher, ranging roughly from -12 degrees to +10 degrees. Thus, the year-by-year change in max mean temperature exceeds the long term change in the max mean temperature at Calgary Intl, for the month of Jan.
+
+(5 marks)
+
+## Finish
+
+Render your qmd document. Commit both the .qmd and .html files and push your repository to GitHub.
+
+
